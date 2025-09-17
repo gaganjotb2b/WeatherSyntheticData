@@ -16,10 +16,14 @@ class MinMaxScaler():
         return scaled_data
 
     def fit(self, data):    
+        # Ensure data is numeric
+        data = np.asarray(data, dtype=np.float64)
         self.mini = np.min(data, 0)
         self.range = np.max(data, 0) - self.mini
 
     def transform(self, data):
+        # Ensure data is numeric
+        data = np.asarray(data, dtype=np.float64)
         numerator = data - self.mini
         scaled_data = numerator / (self.range + 1e-7)
         return scaled_data

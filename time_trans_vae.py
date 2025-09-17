@@ -121,31 +121,28 @@ class Time_Trans_VAE(BaseVariationalAutoencoder):
         head_size = self.head_size
         num_heads = self.num_heads
         dropout = self.dropout
-# De-Conv
-        tcn_dim = self.hidden_layer_sizes[-1] * self.seq_len/(2**len(dilations))
+        
+        # Simple decoder architecture
         ts_len = self.seq_len
         ts_dim = self.feat_dim
-        x = Dense(tcn_dim, activation='relu')(x)
-        x = Reshape((-1, self.hidden_layer_sizes[-1]))(x)
-        for f in reversed(self.hidden_layer_sizes[:-1]):
-            x = Conv1DTranspose(f, k_size, strides=2, padding='same', activation='relu')(x)
-        x = Conv1DTranspose(ts_dim, k_size, strides=2, padding='same', activation='relu')(x)
-        x = Flatten()(x)
-        x = Dense(ts_dim * ts_len)(x)
-        res = Reshape((ts_len, ts_dim))(x)
-
-        tcn, trans = res, res
+        
+        # Direct reconstruction approach
+        x = Dense(ts_dim * ts_len, activation='relu')(x)
+        x = Reshape((ts_len, ts_dim))(x)
+        
+        # Apply Time-Transformer layers
+        tcn, trans = x, x
         for d in dilations:
             tcn, trans = self.timesformer_layer(tcn, trans, head_size, num_heads, ts_dim, k_size, d, dropout)
+        
+        # Combine outputs
         x = tf.concat([tcn, trans], axis=-1)
         x = Flatten()(x)
         x = Dense(ts_dim * ts_len)(x)
         x = Reshape((ts_len, ts_dim))(x)
-# f_dim = x.shape[-1]*5
-        # x = Conv1D(self.hidden_layer_sizes[0], kernel_size=k_size, padding='same', activation='relu')(x)
-        # x = Dropout(dropout)(x)
-        # x = Conv1D(ts_dim, kernel_size=1, padding='same')(x)
-        outputs = x + res
+        
+        # Final output
+        outputs = x
         return Model(decoder_inputs, outputs, name='decoder')
 
     @classmethod

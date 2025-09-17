@@ -119,7 +119,13 @@ class BaseVariationalAutoencoder(Model, ABC):
         # reconst_loss += get_reconst_loss_by_axis(X, X_recons, axis=[1])    # by feature axis
         return reconst_loss
 
-    def train_step(self, X):
+    def train_step(self, data):
+        # Handle both single input and (input, target) cases
+        if isinstance(data, tuple):
+            X, _ = data
+        else:
+            X = data
+            
         with tf.GradientTape() as tape:
             z_mean, z_log_var, z = self.encoder(X)
 
@@ -147,7 +153,13 @@ class BaseVariationalAutoencoder(Model, ABC):
             "kl_loss": self.kl_loss_tracker.result(),
         }
 
-    def test_step(self, X):
+    def test_step(self, data):
+        # Handle both single input and (input, target) cases
+        if isinstance(data, tuple):
+            X, _ = data
+        else:
+            X = data
+            
         z_mean, z_log_var, z = self.encoder(X)
         reconstruction = self.decoder(z)
         reconstruction_loss = self._get_reconstruction_loss(X, reconstruction)
